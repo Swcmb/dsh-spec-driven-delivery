@@ -1,0 +1,38 @@
+{
+  "name": "@ianwusb/dsh-spec-driven-delivery",
+  "version": "0.1.1",
+  "description": "DSH agent preset: spec-driven delivery — six fixed steps (requirements → repo setup → SPEC.md → review loop → PLAN.md → implement & verify) with brainstorming/spec/plan skills and a document-reviewer subagent.",
+  "type": "module",
+  "license": "MIT",
+  "author": "Swcmb",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Swcmb/dsh-spec-driven-delivery.git"
+  },
+  "homepage": "https://github.com/Swcmb/dsh-spec-driven-delivery#readme",
+  "bugs": {
+    "url": "https://github.com/Swcmb/dsh-spec-driven-delivery/issues"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "bin": {
+    "dsh-spec-delivery-setup": "bin/setup.mjs"
+  },
+  "files": [
+    "cordis.patch.yml",
+    "assets",
+    "bin",
+    "README.md",
+    "LICENSE"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

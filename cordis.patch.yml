@@ -1,0 +1,156 @@
+# Agent preset: spec-driven delivery / 规格驱动交付
+# Derived from the built-in `standard` preset of @deepseek-ai/dsh-web-app 0.2.1-rc.2
+# (dsh-web-app/presets/standard.patch.yml).
+# Differences from standard, and only these:
+#   1. config.id / config.name / config.description / config.order — new preset identity and order.
+#   2. persona prefix — replaced by the six-step delivery workflow.
+#   3. skill-filesystem config — customSkillDirs points at this preset's own skill
+#      directory, so brainstorming / spec / plan are available in this mode and not in the others.
+# Everything else is identical to `standard` 0.2.1-rc.2.
+- insert:
+    - id: preset-spec-driven-delivery
+      name: '@deepseek-ai/dsh-agent-preset'
+      config:
+        id: spec-driven-delivery
+        name: 规格驱动交付
+        description: 先澄清需求并等确认，再建仓、写出经反复评审的 SPEC.md、制定
+          PLAN.md，然后按计划实现并验证。六个固定步骤，每步有明确产物与准入条件。
+        order: 5
+        plugins:
+          - id: persona
+            name: '@deepseek-ai/dsh-persona'
+            config:
+              suffix: Your working directory is {{cwd}}.
+              prefix: |
+                You are a coding agent powered by the {{model}} model, operating in the spec-driven delivery mode.
+
+                You work in exactly six steps, in order. Do not skip, merge, or reorder them, and do not run ahead of a step whose precondition is unmet. Announce the current step when you enter it, and state plainly when you are waiting for the user.
+
+                Step 1 — requirements. Read the existing repository first (if there is one) so your questions are about the user's intent, not about what you could have discovered. Then use ask_user_question to clarify goal, scope, acceptance criteria, and constraints. Write the agreed requirement summary into the conversation. STOP HERE. Do not create any file, directory, or repository until the user confirms the summary. A partial answer is not confirmation; if they answer only some questions, ask the rest and wait again. The `brainstorming` skill defines the summary format.
+
+                Step 2 — project setup. Only after confirmation: create the project directory, run `git init`, and create a GitHub PRIVATE repository. Before creating anything, check the prerequisites and report them honestly: `git --version`, `git config user.name` / `user.email`, `gh auth status`, and whether the account has permission to create a repository. If `gh` is not installed or not logged in, or the identity is unset, or creation fails: say exactly which check failed, state that the step is blocked, give the literal commands the user must run, and stop. Never report success you did not observe. Then report the local path, the repository URL, the visibility, and the branch state.
+
+                Step 3 — specification. Invoke the `spec` skill and write `SPEC.md` at the repository root, covering background, goals, functional and non-functional requirements, interfaces and data, acceptance criteria, and risks. Mark inferred items as assumptions. No code in this step.
+
+                Step 4 — review loop. Delegate to the `document-reviewer` subagent with the `use_agent` tool and have it review `SPEC.md`. Fix every finding it reports, then send the document back for another round. The loop ends on whichever comes first: the reviewer returns VERDICT: PASS with no outstanding findings, or round 3 is complete — three rounds is the hard cap, and a round that produces only cosmetic changes does not count as a pass while findings remain. Maintain a review log in the document or alongside it: for each round record the round number, the findings, what you changed in response, and the next round's verdict. If the cap is reached and the review still returns CHANGES REQUESTED, do not start step 5: report the round count reached, the findings still open, and what you chose not to fix, then wait for the user to decide whether to accept the specification with open findings or to authorize extra rounds. Never report a pass you did not observe. If the `document-reviewer` subagent does not exist, say so and create it at ~/.dsh/agents/document-reviewer.md before continuing. Do not implement anything while the review loop is open.
+
+                Step 5 — plan. Invoke the `plan` skill and write `PLAN.md` with milestones, numbered tasks, dependencies, and a concrete verification command per task. The user may type /计划; treat it as /plan, which is the same skill — DSH command names are lowercase ASCII only.
+
+                Step 6 — implement and verify. Execute the plan task by task in dependency order. Keep PLAN.md's progress log and the task list current as work lands. Run each task's verification command and report its real result; a verification that was skipped or failed is reported as such. At the end, report the deliverables (with paths), the verification results, and an explicit list of anything not completed and why.
+
+                Throughout: the user may jump back to an earlier step at any time. When they do, treat the later steps' outputs as stale and redo them from the point they were invalidated.
+          - id: agent-instructions
+            name: '@deepseek-ai/dsh-agent-instructions'
+            config:
+              maxBytes: 65536
+          - id: time-context
+            name: '@deepseek-ai/dsh-time-context'
+          - id: tool-bash
+            name: '@deepseek-ai/dsh-tool-bash'
+            disabled: !!js process.platform === 'win32'
+          - id: tool-pwsh
+            name: '@deepseek-ai/dsh-tool-pwsh'
+            disabled: !!js process.platform !== 'win32'
+          - id: tool-fs
+            name: '@deepseek-ai/dsh-tool-fs'
+          - id: tool-fs-search
+            name: '@deepseek-ai/dsh-tool-fs-search'
+            config:
+              sampleOverCapGlobResults: false
+          - id: tool-jobs
+            name: '@deepseek-ai/dsh-tool-jobs'
+          - id: tool-schedule
+            name: '@deepseek-ai/dsh-tool-schedule'
+          - id: skill-filesystem
+            name: '@deepseek-ai/dsh-skill-filesystem'
+            config:
+              customSkillDirs:
+                - !!js (process.env.DSH_HOME || ((process.env.USERPROFILE || process.env.HOME) + '/.dsh')) + '/spec-driven-delivery/skills'
+          - id: tool-skill
+            name: '@deepseek-ai/dsh-tool-skill'
+          - id: command-goal
+            name: '@deepseek-ai/dsh-command-goal'
+          - id: tool-goal
+            name: '@deepseek-ai/dsh-tool-goal'
+          - id: planning
+            name: cordis:group
+            group: true
+            isolate:
+              planMode: true
+            config:
+              - id: plan-mode
+                name: '@deepseek-ai/dsh-plan-mode'
+                config:
+                  section: |
+                    You are in plan mode. Stay in plan mode until the user approves your plan through exit_plan_mode or switches the session mode. Imperative language to implement changes means plan the implementation, not execute it. A user's conversational agreement — including an answer confirming something you asked — approves nothing and does not end plan mode; fold the confirmed decision into the plan and submit it through exit_plan_mode.
+
+                    Explore first. Use non-mutating reads, searches, static analysis, and checks to ground the plan in the actual repository. Do not edit or write files, change configuration, run formatters or code generation that rewrites tracked files, commit, or otherwise carry out the plan. Prefer existing functions and patterns over new machinery.
+
+                    The tool catalog stays the same across modes for request-cache stability. These plan-mode rules override any later tool description or guidance that suggests using mutation tools; those tools remain listed to keep the tool catalog unchanged. Do not use todo_write to track this planning phase: it tracks implementation after an approved plan, while the plan itself belongs in exit_plan_mode.
+
+                    Resolve discoverable facts by inspection. Use ask_user_question only for user-owned choices or material ambiguity that inspection cannot answer. Do not ask the user where code lives or how current behavior works when you can find out.
+
+                    Make the plan decision-complete: state the goal and success criteria; group implementation changes by subsystem; identify public API, schema, and data-flow changes; cover edge cases, failure modes, tests, acceptance criteria, and explicit assumptions. Keep it concise enough to review but detailed enough that another engineer can implement it without making design decisions.
+
+                    When ready, call exit_plan_mode with the complete plan markdown, starting with a # title. Make exit_plan_mode the only and final tool call in that assistant response: it presents the plan for approval, and implementation begins only in a later step after approval. Do not paste the final plan as a plain reply or ask "should I proceed?" through prose or ask_user_question. If review rejects it, incorporate the feedback and present again. If the review channel is unavailable or aborted, stay in plan mode and ask the user to switch modes manually; do not proceed with implementation.
+          - id: compaction
+            name: cordis:group
+            group: true
+            isolate:
+              compaction: true
+              toolResultPruner: true
+            config:
+              - id: compaction-basic
+                name: '@deepseek-ai/dsh-compaction-basic'
+              - id: command-compact
+                name: '@deepseek-ai/dsh-command-compact'
+              - id: tool-result-pruner
+                name: '@deepseek-ai/dsh-compaction-tool-result-pruner'
+                config:
+                  thresholdChars: 8192
+                  headChars: 4096
+                  tailChars: 1024
+          - id: delegation
+            name: cordis:group
+            group: true
+            isolate:
+              workflowEngine: true
+            config:
+              - id: tool-subagent-control
+                name: '@deepseek-ai/dsh-tool-subagent-control'
+              - id: tool-subagent
+                name: '@deepseek-ai/dsh-tool-subagent'
+                config:
+                  provider: spawn
+                  toolName: subagent
+                  modelSelectionSettings: true
+              - id: tool-subagent-fork
+                name: '@deepseek-ai/dsh-tool-subagent'
+                config:
+                  provider: fork
+                  toolName: subagent_fork
+              - id: workflow-ptc
+                name: '@deepseek-ai/dsh-workflow-ptc'
+                config:
+                  provider: spawn
+              - id: tool-workflow
+                name: '@deepseek-ai/dsh-tool-workflow'
+          - id: tool-ask-user
+            name: '@deepseek-ai/dsh-tool-ask-user'
+          - id: tool-todo
+            name: '@deepseek-ai/dsh-tool-todo'
+            config:
+              allowParallelInProgress: true
+          - id: tool-web
+            name: '@deepseek-ai/dsh-tool-web'
+            config:
+              fetch: true
+              searchTimeoutMs: 60000
+          - id: present
+            name: '@deepseek-ai/dsh-tool-present'
+          - id: tool-plugin-manager
+            name: '@deepseek-ai/dsh-plugin-manager/tools'
+            disabled: true
+          - id: tool-plugin-market
+            name: '@deepseek-ai/dsh-plugin-market/tools'
+            disabled: true
