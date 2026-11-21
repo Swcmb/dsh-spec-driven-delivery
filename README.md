@@ -21,6 +21,11 @@ DSH **Agent 预设**：规格驱动交付。把一个需求按六个固定步骤
 
 ## 安装
 
+> **版本说明**：npm 上目前是 `0.1.0`；本仓库 `master` 为 `0.1.1`，修掉了 DSH 0.2.2 已移除的
+> `@deepseek-ai/dsh-tool-subagent-control/list-agents` 子路径引用（该引用会让预设显示「加载失败」）。
+> 0.1.1 发布到 npm 后 `@latest` 即指向修复版；在那之前，装 `0.1.0` 的用户需要手动删掉
+> `cordis.patch.yml` 里 `tool-subagent-list-agents` 那两行，或直接用本仓库代码。
+
 ```bash
 # 1) 注册预设（官方 CLI 会同步 profile 的 dependencies 与 bundles）
 dsh plugin --profile desktop add @ianwusb/dsh-spec-driven-delivery@latest
