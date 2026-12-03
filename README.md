@@ -1,4 +1,4 @@
-# @ianwusb/dsh-spec-driven-delivery
+# @swcmb/dsh-spec-driven-delivery
 
 DSH **Agent 预设**：规格驱动交付。把一个需求按六个固定步骤推进，每步都有明确产物与准入条件。
 
@@ -28,10 +28,10 @@ DSH **Agent 预设**：规格驱动交付。把一个需求按六个固定步骤
 
 ```bash
 # 1) 注册预设（官方 CLI 会同步 profile 的 dependencies 与 bundles）
-dsh plugin --profile desktop add @ianwusb/dsh-spec-driven-delivery@latest
+dsh plugin --profile desktop add @swcmb/dsh-spec-driven-delivery@latest
 
 # 2) 投放 skills 与审核员 agent（写入 $DSH_HOME，默认 ~/.dsh）
-npx --yes @ianwusb/dsh-spec-driven-delivery dsh-spec-delivery-setup
+npx --yes @swcmb/dsh-spec-driven-delivery dsh-spec-delivery-setup
 
 # 3) 重启 DSH（预设与 skill 在进程启动时加载）
 ```

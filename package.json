@@ -1,5 +1,5 @@
 {
-  "name": "@ianwusb/dsh-spec-driven-delivery",
+  "name": "@swcmb/dsh-spec-driven-delivery",
   "version": "0.1.1",
   "description": "DSH agent preset: spec-driven delivery — six fixed steps (requirements → repo setup → SPEC.md → review loop → PLAN.md → implement & verify) with brainstorming/spec/plan skills and a document-reviewer subagent.",
   "type": "module",

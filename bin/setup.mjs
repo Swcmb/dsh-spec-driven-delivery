@@ -47,4 +47,4 @@ if (agentAbsent) {
 console.log('')
 console.log('Next: restart DSH, then pick the 「规格驱动交付」 mode in a new session.')
 console.log('If the preset does not show up, confirm the profile bundles list contains this package:')
-console.log('  dsh plugin --profile <profile> add @ianwusb/dsh-spec-driven-delivery@latest')
+console.log('  dsh plugin --profile <profile> add @swcmb/dsh-spec-driven-delivery@latest')
